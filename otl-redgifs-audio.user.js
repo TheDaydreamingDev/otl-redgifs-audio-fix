@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OTL RedGIFs Audio Fix
 // @namespace    https://obeythelight.com/
-// @version      2.0.0
+// @version      2.0.1
 // @description  Follow OTL Media volume on the current RedGIFs clip.
 // @author       Obey The Light
 // @match        https://www.redgifs.com/ifr/*
@@ -39,32 +39,22 @@
   }
 
   let volume = null, video, previousTime, poll, attempts, attempted = false;
-  let manual = false, recovery = null, lastStatus;
+  let manual = false, lastStatus;
   function status(value) {
     if (value === lastStatus) return;
     lastStatus = value;
     report(value);
   }
   function describe() {
-    // The volumechange from restoring mute can arrive after the recovery result.
-    if (video.muted && (lastStatus === 'blocked' || lastStatus === 'paused')) return;
     status(video.muted || video.volume === 0 ? 'muted' : 'unmuted');
   }
   function stop() {
     clearInterval(poll);
     poll = null;
   }
-  function cancelRecovery() {
-    if (!recovery) return;
-    video.removeEventListener('pause', recovery.onPause);
-    clearTimeout(recovery.deadline);
-    recovery = null;
-  }
-  // A tap or keyboard action in the player takes precedence, even if the
-  // browser delivers the associated pause event after the click.
+  // Manual speaker controls take priority for the rest of this clip.
   function userAction(event) {
     if (!event.isTrusted) return;
-    cancelRecovery();
     if (event.type === 'keydown' || event.target.closest?.('button.SoundButton, video, input')) {
       manual = true;
       stop();
@@ -75,27 +65,9 @@
   function unmute(button) {
     attempted = true;
     stop();
-    const current = video;
-    const watch = {onPause: () => setTimeout(recover, 0)};
-    function recover() {
-      if (recovery !== watch || !current.isConnected || !current.paused ||
-          current.ended || current.seeking || manual || document.hidden) return;
-      cancelRecovery();
-      if (!current.muted && button.isConnected) button.click();
-      current.muted = true;
-      status('blocked');
-      try {
-        current.play()?.catch(() => status('paused'));
-      } catch { status('paused'); }
-    }
-    recovery = watch;
-    current.addEventListener('pause', watch.onPause);
-    watch.deadline = setTimeout(() => {
-      if (recovery === watch) cancelRecovery();
-    }, 850);
     button.click();
-    // Some players replace the button or reset volume on unmute.
-    if (!manual && current.volume !== volume) current.volume = volume;
+    // Some players reset volume on unmute. Leave playback to the player.
+    if (!manual && video.volume !== volume) video.volume = volume;
     describe();
   }
   function check() {
@@ -103,7 +75,6 @@
     if (++attempts > 100) { stop(); status('manual'); return; }
     if (!next) return;
     if (video !== next) {
-      cancelRecovery();
       video?.removeEventListener('volumechange', describe);
       video = next;
       previousTime = video.currentTime;
@@ -112,7 +83,7 @@
     if (video.volume !== volume) video.volume = volume;
     describe();
     if (!volume || !video.muted || attempted || manual) { stop(); return; }
-    const moving = !video.paused && !video.ended && video.readyState >= 2 &&
+    const moving = !video.paused && !video.ended && !video.seeking && video.readyState >= 2 &&
       video.currentTime > previousTime + .015;
     previousTime = video.currentTime;
     const button = document.querySelector('button.SoundButton');
@@ -127,7 +98,6 @@
     if (volume === data.volume) return;
     volume = data.volume;
     attempts = 0;
-    if (volume === 0) cancelRecovery();
     if (!poll) poll = setInterval(check, 200);
     check();
   });

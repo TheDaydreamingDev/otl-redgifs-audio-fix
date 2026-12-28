@@ -107,19 +107,29 @@ test('leaves successful audible playback untouched', () => {
   assert.equal(app.video.muted, false);
 });
 
-test('recovers a Chrome-style pause by muting and restarting playback', () => {
+test('a pause during unmute stays paused without a second speaker click or a restart', () => {
   const app = harness({ pauseOnUnmute: true });
-  app.tick();
   app.advance(0.2);
   assert.equal(app.video.paused, true);
   app.flush(0);
-  assert.equal(app.video.paused, false);
-  assert.equal(app.video.muted, true);
-  assert.equal(app.label, 'Sound Off');
-  assert.equal(app.clicks, 2);
-  assert.equal(app.resumes, 1);
-  app.flush(350);
-  assert.equal(app.resumes, 1);
+  app.command(.25);
+  app.flush(850);
+  app.flush(2500);
+  assert.equal(app.video.paused, true);
+  assert.equal(app.video.muted, false);
+  assert.equal(app.video.volume, .25);
+  assert.equal(app.clicks, 1);
+  assert.equal(app.resumes, 0);
+});
+
+test('seeking is not evidence of playback', () => {
+  const app = harness();
+  app.video.seeking = true;
+  app.advance(12);
+  assert.equal(app.clicks, 0);
+  app.video.seeking = false;
+  app.advance(.2);
+  assert.equal(app.clicks, 1);
 });
 
 test('skips iOS without attempting to unmute', () => {
@@ -153,7 +163,7 @@ test('only the OTL parent can start audio and only for valid volume settings',()
   assert.equal(app.clicks,1);
 });
 
-test('manual pause, seeking, ending or a retired player cannot trigger autoplay recovery',()=>{
+test('manual pause, seeking, ending or a retired player cannot trigger a restart',()=>{
   for(const action of ['pointerdown','keydown','ended','seeking','removed','late']){
     const a=harness();a.advance(.2);
     if(action==='pointerdown'||action==='keydown')a.events[action]({isTrusted:true,target:a.video});

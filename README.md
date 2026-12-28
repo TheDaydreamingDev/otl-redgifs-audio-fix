@@ -1,6 +1,6 @@
 # OTL RedGIFs Audio Fix
 
-This free helper connects the active RedGIFs player to [Obey The Light](https://obeythelight.com). It waits for playback, then uses the player's speaker button and follows OTL's Media volume for the current light. An unsuccessful attempt can fall back to muted playback. Some clips have no audio track.
+This free helper connects the active RedGIFs player to [Obey The Light](https://obeythelight.com). It waits for playback, then uses the player's speaker button and follows OTL's Media volume for the current light. The helper never starts, pauses or restarts the video. Some clips have no audio track.
 
 **Version 2 requires the matching OTL player update.** If you have the earlier userscript, let your manager update it from OTL after deployment. Refresh OTL between sessions.
 
@@ -31,7 +31,7 @@ This build is for manual installation. It has no store listing or automatic stor
 
 ## Verification
 
-Run `node --test tests/*.test.mjs` with Node 24. The tests exercise the parent connection, volume, manual control, muted recovery, iOS handling and package metadata. Player controls or browser autoplay behavior can change. Check real devices and live clips before making compatibility claims.
+Run `node --test tests/*.test.mjs` with Node 24. The tests exercise the parent connection, volume, manual control, pauses during unmute, iOS handling and package metadata. Player controls or browser autoplay behavior can change. Check real devices and live clips before making compatibility claims.
 
 ## License and support
 
