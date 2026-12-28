@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OTL RedGIFs Audio Fix
 // @namespace    https://obeythelight.com/
-// @version      2.0.1
+// @version      2.0.2
 // @description  Follow OTL Media volume on the current RedGIFs clip.
 // @author       Obey The Light
 // @match        https://www.redgifs.com/ifr/*
@@ -29,6 +29,7 @@
     if (finished) return;
     finished = true;
     clearTimeout(failure);
+    existing?.removeEventListener('timeupdate', observeProgress);
     signal(status);
   }
   const failure = setTimeout(() => finish('failed'), 9000);
@@ -36,6 +37,22 @@
     document.addEventListener(name, event => {
       if (event.target.tagName === 'VIDEO') finish(name === 'playing' ? 'playing' : 'failed');
     }, true);
+  }
+
+  // A userscript manager can inject after the first playing event. Report
+  // progress even in standby, where OTL has not requested audio yet.
+  const existing = document.querySelector('video');
+  const initialTime = existing?.currentTime;
+  function moving(video, since) {
+    return !video.paused && !video.ended && !video.seeking && video.readyState >= 2 &&
+      video.currentTime > since + .015;
+  }
+  function observeProgress() {
+    if (existing.isConnected && existing === document.querySelector('video') &&
+        moving(existing, initialTime)) finish('playing');
+  }
+  if (existing && !existing.paused && !existing.seeking) {
+    existing.addEventListener('timeupdate', observeProgress);
   }
 
   let volume = null, video, previousTime, poll, attempts, attempted = false;
@@ -83,11 +100,10 @@
     if (video.volume !== volume) video.volume = volume;
     describe();
     if (!volume || !video.muted || attempted || manual) { stop(); return; }
-    const moving = !video.paused && !video.ended && !video.seeking && video.readyState >= 2 &&
-      video.currentTime > previousTime + .015;
+    const progressing = moving(video, previousTime);
     previousTime = video.currentTime;
     const button = document.querySelector('button.SoundButton');
-    if (moving && !document.hidden && button && !button.disabled) unmute(button);
+    if (progressing && !document.hidden && button && !button.disabled) unmute(button);
   }
 
   window.addEventListener('message', event => {

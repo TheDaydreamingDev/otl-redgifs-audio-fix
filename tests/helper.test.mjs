@@ -8,7 +8,7 @@ const script = readFileSync(
   'utf8'
 );
 
-function harness({ initial = 1, pauseOnUnmute = false, userAgent = 'Chrome', platform = 'MacIntel', maxTouchPoints = 0 } = {}) {
+function harness({ initial = 1, alreadyPlaying = false, pauseOnUnmute = false, userAgent = 'Chrome', platform = 'MacIntel', maxTouchPoints = 0 } = {}) {
   let interval;
   let intervalActive = false;
   const timeouts = [];
@@ -18,6 +18,7 @@ function harness({ initial = 1, pauseOnUnmute = false, userAgent = 'Chrome', pla
   let resumes = 0;
 
   const events = {}, messages = [];
+  let progress;
   const parent = {postMessage(data, origin) {
     assert.equal(origin, 'https://obeythelight.com');
     messages.push(data);
@@ -29,11 +30,11 @@ function harness({ initial = 1, pauseOnUnmute = false, userAgent = 'Chrome', pla
     volume: 1,
     muted: true,
     paused: false,
-    currentTime: 0,
+    currentTime: alreadyPlaying ? 1 : 0,
     readyState: 4,
     isConnected: true,
-    addEventListener(type, fn) { if (type === 'pause') listeners.add(fn); },
-    removeEventListener(type, fn) { if (type === 'pause') listeners.delete(fn); },
+    addEventListener(type, fn) { if (type === 'pause') listeners.add(fn); if (type === 'timeupdate') progress=fn; },
+    removeEventListener(type, fn) { if (type === 'pause') listeners.delete(fn); if (type === 'timeupdate') progress=null; },
     play() { resumes++; this.paused = false; return Promise.resolve(); }
   };
   const button = {
@@ -63,7 +64,7 @@ function harness({ initial = 1, pauseOnUnmute = false, userAgent = 'Chrome', pla
 
   if (initial !== null) command(initial);
   return {
-    events, messages, command,
+    events, messages, command, progress: () => progress?.(),
     pause() { video.paused=true;for (const fn of [...listeners]) fn(); },
     video,
     button,
@@ -212,4 +213,29 @@ test('standalone extension packages the same version and embed scope without ext
   }]);
   assert.equal(manifest.permissions,undefined);
   assert.equal(manifest.host_permissions,undefined);
+});
+
+test('a late userscript observes already playing video before the standby timeout', () => {
+  const app = harness({initial:null, alreadyPlaying:true});
+  app.advance(.2);
+  app.progress();
+  app.flush(9000);
+  assert.deepEqual(app.messages.filter(m=>m.type==='otl:embed').map(m=>m.status), ['waiting','playing']);
+  assert.equal(app.clicks,0);
+  assert.equal(app.video.muted,true);
+  assert.equal(app.video.volume,1);
+});
+
+test('a late userscript never confirms a paused, seeking, detached or stalled video', () => {
+  for (const reason of ['paused','seeking','removed','stalled','ended','buffering']) {
+    const app = harness({initial:null,alreadyPlaying:true});
+    if (reason==='removed') app.video.isConnected=false;
+    else if (reason==='buffering') app.video.readyState=1;
+    else if (reason!=='stalled') app.video[reason]=true;
+    if (reason!=='stalled') app.advance(.5);
+    app.progress();
+    app.flush(9000);
+    assert.equal(app.messages.at(-1).status,'failed',reason);
+    assert.equal(app.clicks,0);
+  }
 });

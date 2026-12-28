@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "OTL RedGIFs Audio Fix",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "Follow Media volume on the active RedGIFs clip during an Obey The Light session.",
   "homepage_url": "https://obeythelight.com/support#redgifs-audio",
   "content_scripts": [
