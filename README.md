@@ -1,104 +1,38 @@
 # OTL RedGIFs Audio Fix
 
-An official, free, open-source userscript for [Obey The Light](https://obeythelight.com) that automatically unmutes embedded RedGIFs videos.
+This free helper connects the active RedGIFs player to [Obey The Light](https://obeythelight.com). It waits for playback, then uses the player's speaker button and follows OTL's Media volume for the current light. The helper never starts, pauses or restarts the video. Some clips have no audio track.
 
-## Why is this needed?
+**Version 2 requires the matching OTL player update.** If you have the earlier userscript, let your manager update it from OTL after deployment. Refresh OTL between sessions.
 
-OTL uses RedGIFs' embedded video player to stream clips directly from RedGIFs. These players typically start muted, and OTL cannot directly override their internal settings due to browser security restrictions.
+## Install the userscript
 
-This userscript runs inside the embedded RedGIFs player, waits for playback to begin advancing, and then activates its native sound button. This keeps the speaker icon synchronized. If the browser pauses the video after unmuting, the script attempts to resume playback muted rather than leave the video frozen.
+1. Open **Settings → Audio → Media volume → OTL browser script** in OTL. The guide recommends a manager for your browser. Skip this step if you already have a userscript manager.
+2. [Install or update the audio fix](https://obeythelight.com/scripts/otl-redgifs-audio.user.js) and confirm the prompt. Allow the extension to run in embedded videos on `www.redgifs.com`.
+3. Start a session with a Library clip. Reopen Media volume to check whether the helper connected. The standalone Media Library grid keeps its own speaker controls.
 
-## Installation
+For desktop Chrome or Brave use [Tampermonkey](https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo), enabling **Allow User Scripts** if prompted. For Firefox use [Tampermonkey on desktop](https://addons.mozilla.org/en-US/firefox/addon/tampermonkey/) or [Firefox for Android](https://addons.mozilla.org/en-US/android/addon/tampermonkey/). For Safari on Mac see [Userscripts](https://apps.apple.com/us/app/userscripts/id1463298887). On iPhone and iPad use the player's speaker for each clip. Automatic unmute is disabled there.
 
-### 1. Install a userscript manager
+## Standalone extension for desktop testing
 
-Choose a userscript manager for a **supported browser**:
+The [extension manifest](./manifest.json) runs the [same script](./otl-redgifs-audio.user.js) directly. Choose one installation method. Disable the userscript before testing the standalone extension.
 
-- **Chrome and Brave (desktop):** [Tampermonkey](https://www.tampermonkey.net/)
-- **Firefox (desktop):** [Violentmonkey](https://violentmonkey.github.io/)
-- **Safari (macOS):** [Userscripts](https://github.com/quoid/userscripts)
-- **Firefox for Android:** [Tampermonkey](https://addons.mozilla.org/en-US/android/addon/tampermonkey/)
+1. Download this repository and extract it to a folder.
+2. In Chrome, open `chrome://extensions` and enable **Developer mode**. Choose **Load unpacked** and select the folder containing `manifest.json`.
+3. Start a new OTL session. Remove the unpacked extension when testing is complete.
 
-**iPhone and iPad are not supported.** Other Android browser configurations have not been verified.
+This build is for manual installation. It has no store listing or automatic store updates. To package it, include only `manifest.json`, `otl-redgifs-audio.user.js` and `LICENSE` at the root of a ZIP archive.
 
-### 2. Install OTL RedGIFs Audio Fix
+## Playback and privacy
 
-Visit the official installation URL:
+- The script runs inside `https://www.redgifs.com/ifr/*`. It changes audio only after a request from its direct parent at `https://obeythelight.com`.
+- OTL sends a volume level to the active clip. The helper reports playback and mute status. It sends no clip IDs, URLs or account data and makes no network requests.
+- A volume of 0% silences the clip. A manual speaker action takes priority for the rest of the clip. If autoplay is blocked, try the speaker directly.
+- The userscript uses `@grant none`. Its update and download URLs point to the OTL-hosted script. The standalone extension needs no background worker or additional extension APIs.
 
-https://obeythelight.com/scripts/otl-redgifs-audio.user.js
+## Verification
 
-Follow your userscript manager's installation prompts.
+Run `node --test tests/*.test.mjs` with Node 24. The tests exercise the parent connection, volume, manual control, pauses during unmute, iOS handling and package metadata. Player controls or browser autoplay behavior can change. Check real devices and live clips before making compatibility claims.
 
-### 3. Enable userscripts if necessary
+## License and support
 
-Chrome users may need to enable **Allow User Scripts** under Tampermonkey's extension details.
-
-### 4. Refresh OTL
-
-Open [Obey The Light](https://obeythelight.com) and start a session using the online Media Library.
-
-RedGIFs videos should now automatically unmute after playback begins, including when OTL switches between clips. If browser autoplay restrictions pause a video when sound is enabled, the script attempts to resume that clip muted.
-
-## Privacy & Security
-
-This script:
-
-- Runs only on `https://www.redgifs.com/ifr/*`.
-- Uses RedGIFs' native sound control.
-- Makes no network requests of its own.
-- Collects no personal information or analytics.
-- Requires no special userscript API permissions (`@grant none`).
-
-The complete source code is available in [`otl-redgifs-audio.user.js`](./otl-redgifs-audio.user.js).
-
-### Restricting extension permissions
-
-Some userscript managers request broad website-access permissions.
-
-On Chrome, you can restrict Tampermonkey's access to specific websites:
-
-1. Open `chrome://extensions`.
-2. Find Tampermonkey and select **Details**.
-3. Under **Site access**, choose **On specific sites**.
-4. Add `https://www.redgifs.com`.
-
-Verify that the script continues working after restricting permissions.
-
-## Compatibility
-
-**Verified working:**
-- Google Chrome on desktop with Tampermonkey.
-- Mozilla Firefox on desktop with Violentmonkey.
-- Brave on desktop with Tampermonkey.
-- Safari on macOS with Userscripts.
-- Firefox for Android with Tampermonkey, tested on a Samsung Galaxy device.
-
-All five configurations have been tested with automatic RedGIFs unmuting and clip transitions. Version 1.0.2 introduces playback-aware unmuting and a muted-playback recovery fallback, tested on desktop Chrome. Other previously verified configurations should be checked again when upgrading.
-
-**Unsupported:**
-- iPhone and iPad (iOS/iPadOS). Automatic unmuting interrupts video playback. The script disables itself on iOS to prevent freezing.
-
-**Not yet verified:**
-- Other Android browsers.
-- Other desktop browser and extension combinations.
-
-Chrome for Android does not natively support userscript extensions.
-
-Browser autoplay restrictions and future RedGIFs player changes may affect compatibility.
-
-## Updates
-
-The userscript supports automatic updates through its `@updateURL` and `@downloadURL` metadata.
-
-Updates are distributed through the official OTL installation URL.
-
-## License
-
-This project is distributed under the [MIT License](./LICENSE).
-
-## Support
-
-For OTL-related questions or technical issues:
-
-- Email [support@obeythelight.com](mailto:support@obeythelight.com).
-- [Open a GitHub issue](https://github.com/TheDaydreamingDev/otl-redgifs-audio-fix/issues).
+[MIT License](./LICENSE) · [Email support](mailto:support@obeythelight.com) · [Report an issue](https://github.com/TheDaydreamingDev/otl-redgifs-audio-fix/issues)
