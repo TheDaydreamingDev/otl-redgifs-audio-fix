@@ -207,6 +207,9 @@ test('iPad desktop mode only reports playback and leaves sound alone',()=>{
 test('standalone extension packages the same version and embed scope without extra permissions',()=>{
   const manifest=JSON.parse(readFileSync(new URL('../manifest.json',import.meta.url),'utf8'));
   assert.equal(manifest.manifest_version,3);
+  assert.equal(manifest.version_name,manifest.version.split('.').slice(0,2).join('.'));
+  const heading=readFileSync(new URL('../README.md',import.meta.url),'utf8').split('\n')[0];
+  assert.equal(heading,`# ${manifest.name} ${manifest.version_name}`);
   assert.equal(manifest.version,script.match(/@version\s+(\S+)/)[1]);
   assert.deepEqual(manifest.content_scripts,[{
     matches:[script.match(/@match\s+(\S+)/)[1]],all_frames:true,run_at:'document_start',js:['otl-redgifs-audio.user.js']

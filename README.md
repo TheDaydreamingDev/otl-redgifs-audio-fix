@@ -1,8 +1,8 @@
-# OTL RedGIFs Audio Fix
+# OTL RedGIFs Audio Fix 2.0
 
 This free helper connects the active RedGIFs player to [Obey The Light](https://obeythelight.com). It waits for playback, then uses the player's speaker button and follows OTL's Media volume for the current light. The helper never starts, pauses or restarts the video. Some clips have no audio track.
 
-**Version 2 requires the matching OTL player update.** If you have the earlier userscript, let your manager update it from OTL after deployment. Refresh OTL between sessions.
+**Already installed?** If automatic updates are enabled, your userscript manager will pick up 2.0 on its next check. To update now, open the install link below and confirm the update. Refresh OTL between sessions.
 
 ## Install the userscript
 
